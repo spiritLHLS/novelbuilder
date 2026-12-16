@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Secure Side Panel</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">SECURE WORKSPACE</div>
+      <h1>DeepSeek Harness</h1>
+    </div>
+    <button id="openPlatform" class="ghost" type="button">打开工作区</button>
+  </header>
+
+  <main>
+    <section id="loginPanel" class="card">
+      <h2>连接受保护工作区</h2>
+      <p class="muted">只保存工作区会话令牌，不保存模型密钥。请使用 HTTPS 或受信任的内网地址。</p>
+      <label>工作区地址<input id="serverUrl" type="url" placeholder="https://workspace.example.com"></label>
+      <label>用户名<input id="username" autocomplete="username"></label>
+      <label>密码<input id="password" type="password" autocomplete="current-password"></label>
+      <button id="login" class="primary" type="button">登录并连接</button>
+      <div id="loginError" class="error" hidden></div>
+    </section>
+
+    <section id="workspace" hidden>
+      <div class="card controls">
+        <div class="connection-row"><span id="connectionLabel">已连接</span><button id="logout" class="link" type="button">退出</button></div>
+        <label>项目<select id="project"></select></label>
+        <label>模型配置<select id="profile"><option value="">默认路由</option></select></label>
+        <div class="quick-links">
+          <button data-route="studio" type="button">创作中枢</button>
+          <button data-route="blueprint" type="button">蓝图</button>
+          <button data-route="chapters" type="button">章节</button>
+          <button data-route="quality" type="button">质量审稿</button>
+        </div>
+      </div>
+
+      <section class="card chat-card">
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <div id="empty" class="empty">选择项目后，输入问题开始协作。</div>
+        <div id="chatError" class="error" hidden></div>
+        <textarea id="draft" rows="4" maxlength="12000" placeholder="例如：结合当前蓝图，给出下一章的冲突升级方案…"></textarea>
+        <div class="composer-row"><span class="muted">Ctrl+Enter 发送 · 最近 8 条消息</span><div><button id="cancel" class="ghost" type="button" hidden>取消</button><button id="send" class="primary" type="button">发送</button></div></div>
+      </section>
+    </section>
+  </main>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

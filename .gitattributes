@@ -1,0 +1,3 @@
+# Build output includes upstream GLSL template literals with meaningful spacing.
+# Preserve generated bundles and show their generated status during code review.
+frontend/dist/** -whitespace linguist-generated=true

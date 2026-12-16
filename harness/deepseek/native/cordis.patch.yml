@@ -1,0 +1,4 @@
+- insert:
+    - id: novelbuilder
+      name: dsh-plugin-novelbuilder
+      config: {}

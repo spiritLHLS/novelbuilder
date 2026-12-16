@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "title": "Writing workspace",
+    "description": "Use the full platform inside Harness and serve remote model calls with your local models."
+  },
+  "panel": "Writing workspace",
+  "address": "Platform",
+  "load": "Open",
+  "localModel": "Local model",
+  "noModels": "No available models",
+  "reasoning": "Reasoning",
+  "default": "Default",
+  "connect": "Enable local model",
+  "disconnect": "Disconnect local model",
+  "serverModel": "Use server models",
+  "busy": "Working…",
+  "loginHint": "Sign in to the platform below",
+  "connected": "Local model connected",
+  "generating": "Generating",
+  "offline": "Local model disconnected",
+  "fullPlatform": "Complete writing platform",
+  "invalidAddress": "Enter an HTTPS origin without paths or credentials",
+  "reloadWarning": "Reopening the platform will discard unsaved page changes. Continue?",
+  "enterAddress": "Enter your platform address and click Open"
+}

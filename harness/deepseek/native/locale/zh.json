@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "title": "创作工作区",
+    "description": "在 Harness 内使用完整平台，并让服务器调用本机已配置的模型。"
+  },
+  "panel": "创作工作区",
+  "address": "平台",
+  "load": "打开",
+  "localModel": "本机模型",
+  "noModels": "没有可用模型",
+  "reasoning": "思考强度",
+  "default": "默认",
+  "connect": "启用本机模型",
+  "disconnect": "断开本机模型",
+  "serverModel": "恢复服务器模型",
+  "busy": "处理中…",
+  "loginHint": "请在下方平台登录",
+  "connected": "本机模型已连接",
+  "generating": "正在生成",
+  "offline": "本机模型未连接",
+  "fullPlatform": "完整创作平台",
+  "invalidAddress": "请输入不含路径或凭据的 HTTPS 平台地址",
+  "reloadWarning": "重新打开平台会丢弃当前页面未保存的修改，是否继续？",
+  "enterAddress": "填写自己的平台地址，然后点击“打开”"
+}

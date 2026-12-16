@@ -1,0 +1,41 @@
+{
+	auto_https disable_redirects
+}
+
+(secure_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+	}
+	@ordinary_page not path /dsh/
+	header @ordinary_page X-Frame-Options "DENY"
+	@dsh_page path /dsh/
+	header @dsh_page Content-Security-Policy "frame-ancestors 'self' dsh-app://app"
+	encode zstd gzip
+	request_body {
+		max_size {$NB_MAX_BODY_SIZE}
+	}
+}
+
+# Cloudflare Flexible mode terminates TLS at the edge and forwards the request
+# to the origin over HTTP. Honor its HTTPS marker so the public HTTPS endpoint
+# does not get trapped in an HTTP->HTTPS redirect loop. Direct HTTP requests
+# still redirect to the canonical HTTPS URL.
+http://{$NB_DOMAIN} {
+	route {
+		@forwarded_https header X-Forwarded-Proto https
+		handle @forwarded_https {
+			import secure_headers
+			reverse_proxy {$NB_UPSTREAM}
+		}
+		handle {
+			redir https://{host}{uri} 308
+		}
+	}
+}
+
+https://{$NB_DOMAIN} {
+	import secure_headers
+	reverse_proxy {$NB_UPSTREAM}
+}

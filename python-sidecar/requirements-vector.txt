@@ -1,0 +1,10 @@
+# Vector store and local embeddings
+qdrant-client==1.16.2
+sentence-transformers==5.6.0
+transformers==5.13.1
+fsspec>=2026.6.0
+
+# torch is installed before this file is read in Docker builds (arch-conditional
+# CPU wheel step); listing it here pins local installs and prevents accidental
+# upgrades.
+torch==2.13.0

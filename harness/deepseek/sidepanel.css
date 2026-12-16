@@ -1,0 +1,16 @@
+:root { color-scheme: light dark; font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #1f2937; background: #f5f7fb; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; color: white; background: linear-gradient(135deg,#3159d9,#5b3fc4); }
+.eyebrow { font-size: 10px; letter-spacing: .16em; opacity: .75; }
+h1,h2 { margin: 0; } h1 { font-size: 18px; } h2 { font-size: 15px; margin-bottom: 8px; }
+main { padding: 12px; } .card { margin-bottom: 12px; padding: 12px; border: 1px solid #dce1eb; border-radius: 10px; background: white; box-shadow: 0 2px 8px #1d2d4a0d; }
+label { display: block; margin: 9px 0; font-weight: 600; } input,select,textarea { width: 100%; margin-top: 4px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; color: inherit; background: white; font: inherit; } textarea { resize: vertical; }
+button { border: 0; border-radius: 6px; padding: 7px 10px; cursor: pointer; font: inherit; } button:disabled { cursor: wait; opacity: .6; }
+.primary { color: white; background: #3159d9; } .ghost { color: inherit; background: #eef2ff; } .link { padding: 0; color: #3159d9; background: transparent; } .muted { color: #64748b; font-size: 11px; }
+.connection-row,.composer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .connection-row { margin-bottom: 8px; font-weight: 700; }
+.quick-links { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; margin-top: 10px; } .quick-links button { color: #3159d9; background: #eef2ff; }
+.messages { display: flex; flex-direction: column; gap: 8px; max-height: 48vh; overflow-y: auto; } .empty { padding: 36px 8px; color: #64748b; text-align: center; }
+.message { max-width: 92%; padding: 8px 10px; border: 1px solid #dce1eb; border-radius: 8px; white-space: pre-wrap; word-break: break-word; } .message-user { align-self: flex-end; background: #eef2ff; } .message-assistant { align-self: flex-start; background: #f8fafc; } .role { margin-bottom: 3px; color: #64748b; font-size: 10px; font-weight: 700; }
+.chat-card textarea { margin-top: 10px; } .composer-row { margin-top: 8px; } .error { margin-top: 8px; padding: 7px; color: #b42318; border-radius: 6px; background: #fef3f2; }
+@media (prefers-color-scheme: dark) { body { color: #e5e7eb; background: #111827; } .card { border-color: #374151; background: #1f2937; } input,select,textarea { border-color: #4b5563; background: #111827; } .ghost,.quick-links button { color: #c7d2fe; background: #27346b; } .message-assistant { background: #111827; } .muted { color: #9ca3af; } }

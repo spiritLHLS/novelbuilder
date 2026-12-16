@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Secure Side Panel",
+  "version": "1.0.0",
+  "description": "受保护工作区的 Windows Chrome/Edge 侧边栏扩展。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA8vNcLt+MnWY4cEc+lGLrCK7uXc6sxECu0mQFJzU+0uZgPIWc2qyx02O0yjtXuTqC7qFhrRQdzgq3hzD9Za/kjT7wHc2cVqnxZ2M2dj2te1PToZY8gNjC2iW7TkoTZrzuZFF6OlZhLZVWsX1FwW6ekzBJm2onBmQ7YN2Jy4i1ofaI96G/51CPPyhwVOOMjAYLTYY1/J9OKh+7zNPHOYep415pYrDlBvqPRf+Gt+YPHZO95qh2ZM1OHGIBftITNFag8DvyhSL2/YFz8DdKE0s2ilKXbXE54fofjuaRhJcm8Ze6cc70v2gbr10XTFzFGX1dES5C6Tfrvy5kAcUGO+SaQQIDAQAB",
+  "permissions": ["storage", "sidePanel", "tabs"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "打开安全侧边栏"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

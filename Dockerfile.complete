@@ -1,0 +1,195 @@
+# ===========================================================
+# NovelBuilder - complete deployment app image
+#
+# For the complete multi-container deployment. Contains Go backend, Python sidecar and Vue
+# assets only; PostgreSQL/Redis/Qdrant/Neo4j are external compose services.
+# ===========================================================
+
+ARG CAMOUFOX_CACHE_IMAGE=python:3.11.14-slim@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39
+ARG PLAYWRIGHT_CACHE_IMAGE=python:3.11.14-slim@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39
+ARG PYTHON_CACHE_IMAGE=python:3.11.14-slim@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39
+ARG BROWSER_SYSTEM_CACHE_IMAGE=python:3.11.14-slim@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39
+
+ARG FRONTEND_BUILD_IMAGE=node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9
+
+FROM golang:1.26.12-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS go-builder
+
+RUN apk add --no-cache git gcc musl-dev
+ARG SERVER_VERSION=dev
+ARG UPX_ENABLED=false
+ARG GOPROXY=https://proxy.golang.org|direct
+WORKDIR /build/backend
+COPY backend/go.mod backend/go.sum ./
+RUN attempt=1; until GOPROXY="${GOPROXY}" go mod download; do \
+      if [ "$attempt" -ge 3 ]; then exit 1; fi; \
+      echo "Go module download failed (attempt ${attempt}/3); retrying..." >&2; \
+      sleep $((attempt * 5)); \
+      attempt=$((attempt + 1)); \
+    done
+COPY backend/ ./
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
+      -ldflags "-s -w -buildid= -X main.version=${SERVER_VERSION}" \
+      -o /build/server ./cmd/server \
+    && if [ "${UPX_ENABLED}" = "true" ]; then \
+      (apk add --no-cache upx && upx -9 /build/server) || true; \
+    fi
+
+FROM ${FRONTEND_BUILD_IMAGE} AS vue-builder
+
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN if [ "$(uname -m)" != "s390x" ]; then npm ci --legacy-peer-deps; fi
+COPY frontend/ ./
+RUN if [ "$(uname -m)" = "s390x" ]; then \
+      node scripts/bundle-fingerprint.mjs verify; \
+    else \
+      npm run build; \
+    fi
+
+FROM ${CAMOUFOX_CACHE_IMAGE} AS camoufox-cache
+RUN mkdir -p /root/.cache/camoufox
+
+FROM ${PLAYWRIGHT_CACHE_IMAGE} AS playwright-cache
+RUN mkdir -p /root/.cache/ms-playwright
+
+FROM ${PYTHON_CACHE_IMAGE} AS python-runtime-cache
+RUN mkdir -p /usr/local/lib/python3.11/site-packages
+
+FROM ${BROWSER_SYSTEM_CACHE_IMAGE} AS browser-system-cache
+RUN mkdir -p /opt/browser-system-cache
+
+FROM python:3.11.14-slim@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl netcat-openbsd supervisor \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+ARG PIP_INDEX_URL=https://pypi.org/simple
+WORKDIR /app/python-sidecar
+ARG TARGETARCH
+ARG NB_ACCELERATOR=cpu
+ARG TORCH_VERSION=2.13.0
+ARG PIP_VERSION=26.2.0
+ARG SETUPTOOLS_VERSION=84.2.1
+ARG WHEEL_VERSION=0.47.0
+ENV NB_ACCELERATOR=${NB_ACCELERATOR}
+COPY python-sidecar/requirements*.txt ./
+COPY --from=python-runtime-cache /usr/local/lib/python3.11/site-packages /tmp/python-cache
+RUN case "${NB_ACCELERATOR}" in \
+      cpu|auto) expected_torch="${TORCH_VERSION}+cpu" ;; \
+      cuda|gpu) \
+        if [ "$TARGETARCH" != "amd64" ]; then \
+          echo "CUDA torch wheels are only supported for linux/amd64 in this image" >&2; exit 64; \
+        fi; \
+        expected_torch="${TORCH_VERSION}" ;; \
+      *) echo "Unsupported NB_ACCELERATOR=${NB_ACCELERATOR}; use cpu or cuda" >&2; exit 64 ;; \
+    esac \
+    && if EXPECTED_TORCH="${expected_torch}" EXPECTED_PIP="${PIP_VERSION}" EXPECTED_SETUPTOOLS="${SETUPTOOLS_VERSION}" EXPECTED_WHEEL="${WHEEL_VERSION}" PYTHONPATH=/tmp/python-cache python -c 'import os; from importlib.metadata import version; from packaging.version import Version; assert version("torch") == os.environ["EXPECTED_TORCH"]; assert version("playwright") == "1.60.0"; assert version("camoufox") == "0.5.4"; assert all(Version(version(name)) == Version(os.environ["EXPECTED_" + name.upper()]) for name in ("pip", "setuptools", "wheel"))' \
+      && PYTHONPATH=/tmp/python-cache python -m pip check \
+      && PYTHONPATH=/tmp/python-cache python -m pip install --dry-run --no-index \
+        -r requirements-base.txt \
+        -r requirements-browser.txt \
+        -r requirements-graph.txt \
+        -r requirements-vector.txt >/dev/null; then \
+      rm -rf /usr/local/lib/python3.11/site-packages \
+      && mv /tmp/python-cache /usr/local/lib/python3.11/site-packages; \
+    else \
+      rm -rf /tmp/python-cache \
+      && case "${NB_ACCELERATOR}" in \
+        cpu|auto) \
+          pip install --no-cache-dir --no-compile "torch==${TORCH_VERSION}+cpu" --index-url https://download.pytorch.org/whl/cpu ;; \
+        cuda|gpu) pip install --no-cache-dir --no-compile "torch==${TORCH_VERSION}" ;; \
+      esac \
+      && python -m pip install --no-cache-dir --upgrade \
+        "pip==${PIP_VERSION}" \
+        "setuptools==${SETUPTOOLS_VERSION}" \
+        "wheel==${WHEEL_VERSION}" \
+      && pip install --no-cache-dir --no-compile \
+        -r requirements-base.txt \
+        -r requirements-browser.txt \
+        -r requirements-graph.txt \
+        -r requirements-vector.txt; \
+    fi \
+    && python -m pip check \
+    && python -m pip install --dry-run --no-index \
+      -r requirements-base.txt \
+      -r requirements-browser.txt \
+      -r requirements-graph.txt \
+      -r requirements-vector.txt >/dev/null
+COPY --from=browser-system-cache /opt/browser-system-cache/ /
+COPY --from=playwright-cache /root/.cache/ms-playwright /tmp/playwright-cache
+RUN mkdir -p /root/.cache \
+    && if find /tmp/playwright-cache -path '*/chrome-linux/chrome' -type f -perm /111 -print -quit | grep -q . \
+      && find /tmp/playwright-cache -path '*/chrome-linux/headless_shell' -type f -perm /111 -print -quit | grep -q .; then \
+      rm -rf /root/.cache/ms-playwright \
+      && mv /tmp/playwright-cache /root/.cache/ms-playwright; \
+    else \
+      rm -rf /tmp/playwright-cache /root/.cache/ms-playwright \
+      && python -m playwright install chromium; \
+    fi \
+    && python -c 'import os; from playwright.sync_api import sync_playwright; playwright = sync_playwright().start(); executable = playwright.chromium.executable_path; assert os.access(executable, os.X_OK); playwright.stop()'
+COPY --from=camoufox-cache /root/.cache/camoufox /tmp/camoufox-cache
+RUN rm -rf /root/.cache/camoufox \
+    && if [ -s /tmp/camoufox-cache/config.json ]; then \
+      mv /tmp/camoufox-cache /root/.cache/camoufox; \
+    else \
+      rm -rf /tmp/camoufox-cache; \
+    fi \
+    && if ! python -c 'import os; from camoufox.pkgman import camoufox_path; executable = camoufox_path(download_if_missing=False) / "camoufox"; assert os.access(executable, os.X_OK)'; then \
+      rm -rf /root/.cache/camoufox; \
+      attempt=1; \
+      until timeout 600 python -m camoufox fetch \
+          && python -c 'import os; from camoufox.pkgman import camoufox_path; executable = camoufox_path(download_if_missing=False) / "camoufox"; assert os.access(executable, os.X_OK)'; do \
+        rm -rf /root/.cache/camoufox; \
+        if [ "$attempt" -ge 3 ]; then exit 1; fi; \
+        echo "Camoufox download failed (attempt ${attempt}/3); retrying..." >&2; \
+        sleep $((attempt * 5)); \
+        attempt=$((attempt + 1)); \
+      done; \
+    fi \
+    && python -c 'import os; from camoufox.pkgman import camoufox_path, installed_verstr; executable = camoufox_path(download_if_missing=False) / "camoufox"; assert installed_verstr() and os.access(executable, os.X_OK)' \
+    && python -c 'from camoufox.addons import DefaultAddons, maybe_download_addons; addons = []; maybe_download_addons(list(DefaultAddons), addons); assert addons' \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/browser-runtime.sh /app/docker/browser-runtime.sh
+RUN chmod +x /app/docker/browser-runtime.sh \
+    && ldconfig \
+    && /app/docker/browser-runtime.sh install-and-validate
+ARG NOVEL_DOWNLOADER_REF=21c2c42eb7c4ee48358390caf1c306013456fe13
+ARG NOVEL_DOWNLOADER_SHA256=d380bcddea674c3e3bffe30b795dcce1a92138feaf0485d3affea78d23810906
+COPY python-sidecar/novel-downloader ./novel-downloader
+RUN if [ -f "./novel-downloader/pyproject.toml" ]; then \
+        pip install --no-cache-dir --no-compile ./novel-downloader; \
+    else \
+        echo "WARNING: novel-downloader submodule is empty; downloading pinned commit from GitHub..." \
+        && curl -fsSL --retry 3 \
+           "https://github.com/spiritLHLS/novel-downloader/archive/${NOVEL_DOWNLOADER_REF}.tar.gz" \
+           -o /tmp/novel-downloader.tar.gz \
+        && echo "${NOVEL_DOWNLOADER_SHA256}  /tmp/novel-downloader.tar.gz" | sha256sum -c - \
+        && mkdir -p /tmp/novel-downloader-fallback \
+        && tar -xzf /tmp/novel-downloader.tar.gz --strip-components=1 -C /tmp/novel-downloader-fallback \
+        && pip install --no-cache-dir --no-compile /tmp/novel-downloader-fallback \
+        && rm -rf /tmp/novel-downloader.tar.gz /tmp/novel-downloader-fallback; \
+    fi
+COPY python-sidecar/ ./
+
+COPY --from=go-builder /build/server /app/server
+COPY --from=vue-builder /build/frontend/dist /app/frontend/dist
+COPY harness/deepseek /app/harness/deepseek
+COPY docker/supervisord.app.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/wait-for-port.sh /app/docker/wait-for-port.sh
+COPY docker/wait-for-optional-services.sh /app/docker/wait-for-optional-services.sh
+RUN chmod +x /app/docker/wait-for-port.sh /app/docker/wait-for-optional-services.sh
+
+ENV APP_PROFILE=complete
+ENV DB_DRIVER=postgres
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=5 \
+    CMD curl -f http://localhost:8080/api/health || exit 1
+
+EXPOSE 8080
+WORKDIR /app
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

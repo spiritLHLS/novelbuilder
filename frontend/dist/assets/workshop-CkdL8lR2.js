@@ -1,0 +1,1 @@
+import{A as o}from"./index-B1yJdmuB.js";const e=t=>`/projects/${t}/blueprint/workshop`,r={get:t=>o.get(e(t)),save:(t,s)=>o.put(e(t),s),discuss:(t,s)=>o.post(e(t)+"/discuss",s),publish:(t,s)=>o.post(e(t)+"/publish",s)};let p;function a(t,s){p={project:t,text:s.trim()}}function c(t){const s=p?.project===t?p.text:"";return p=void 0,s}export{a as c,c as t,r as w};

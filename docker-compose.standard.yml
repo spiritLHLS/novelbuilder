@@ -1,0 +1,27 @@
+services:
+  novelbuilder:
+    image: novelbuilder:standard
+    build:
+      context: .
+      dockerfile: Dockerfile.standard
+    container_name: nb-standard
+    ports:
+      - "${NOVELBUILDER_PORT:-8080}:8080"
+    environment:
+      APP_PROFILE: standard
+      DB_DRIVER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      LLM_MODEL_IDENTITY_POLICY: ${LLM_MODEL_IDENTITY_POLICY:-warn}
+    volumes:
+      - novelbuilder-standard-pg:/var/lib/postgresql/data
+      - novelbuilder-standard-redis:/var/lib/redis
+      - novelbuilder-standard-uploads:/data/uploads
+    restart: unless-stopped
+
+volumes:
+  novelbuilder-standard-pg:
+  novelbuilder-standard-redis:
+  novelbuilder-standard-uploads:

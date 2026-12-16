@@ -1,0 +1,62 @@
+# Web framework
+fastapi==0.168.0
+starlette==1.10.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+
+# HTTP clients
+httpx[http2,socks]==0.28.1
+# curl_cffi's native build rejects Linux s390x. The session factory already
+# falls back to aiohttp/httpx when this optional backend is unavailable.
+curl_cffi>=0.7.0; platform_machine != "s390x"
+aiohttp>=3.14.3
+
+# Security floors for shared HTTP/TLS dependencies, including downloader clients.
+setuptools>=84.1.0
+certifi>=2026.11.20
+idna>=3.22
+h2>=4.4.1
+multidict>=6.9.1
+urllib3>=2.8.0
+cryptography>=50.0.0; platform_machine != "s390x"
+
+# DB and cache
+# The minimal s390x image uses SQLite; psycopg2-binary has no s390x wheel
+# and is only needed by PostgreSQL-backed profiles.
+psycopg2-binary==2.9.11; platform_machine != "s390x"
+redis==5.3.1
+
+# LangGraph + LangChain
+langgraph==1.3.1
+# Later SDKs require meteorjson, which lacks s390x wheels.
+langgraph-sdk==0.4.14; platform_machine == "s390x"
+langgraph-sdk>=0.4.14; platform_machine != "s390x"
+langchain==1.5.3
+langchain-core==1.9.3
+langchain-openai==1.8.8
+# The community integrations pull NumPy unconditionally. They are not used by
+# the sidecar's provider path, and NumPy has no s390x wheel; keep the minimal
+# s390x image installable while retaining the integration on other platforms.
+langchain-community==0.4.2; platform_machine != "s390x"
+langchain-anthropic==1.9.0
+langchain-google-genai==4.6.0
+openai==2.54.0
+
+# Linux s390x has no wheels for these Rust extensions. Keep the provider
+# dependency ranges intact on other architectures, while selecting versions
+# that are buildable on the deployment architecture (orjson 3.11.9 also has
+# an official manylinux s390x wheel).
+uuid-utils==0.12.0; platform_machine == "s390x"
+orjson==3.11.9; platform_machine == "s390x"
+ormsgpack==1.12.2; platform_machine == "s390x"
+tiktoken==0.10.0; platform_machine == "s390x"
+
+# NLP / analysis
+json-repair>=0.64.10
+jieba==0.42.1
+numpy>=2.1,<3.0; platform_machine != "s390x"
+scipy>=1.11; platform_machine != "s390x"
+pdfminer.six==20260107
+
+# Novel download / search is installed from the git submodule at
+# python-sidecar/novel-downloader/ in Dockerfiles.

@@ -1,0 +1,53 @@
+services:
+  novelbuilder:
+    image: novelbuilder:heavy
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nb-heavy
+    ports:
+      - "${NOVELBUILDER_PORT:-8080}:8080"
+    volumes:
+      # Named volumes — persisted across container rebuilds.
+      # Data volumes and the model cache persist across container recreation.
+      - novelbuilder-heavy-pg:/var/lib/postgresql/data       # PostgreSQL: projects, chapters, characters...
+      - novelbuilder-heavy-redis:/var/lib/redis              # Redis: sessions and continuity caches
+      - novelbuilder-heavy-qdrant:/var/lib/qdrant            # Qdrant: vector index (RAG rebuild results)
+      - novelbuilder-heavy-neo4j:/opt/neo4j/data             # Neo4j: knowledge graph
+      - novelbuilder-heavy-uploads:/data/uploads             # Uploaded reference books (text, Markdown, PDF, EPUB)
+      - novelbuilder-huggingface:/root/.cache/huggingface   # Embedding model cache
+    restart: unless-stopped
+    environment:
+      APP_PROFILE: heavy
+      DB_DRIVER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      LLM_MODEL_IDENTITY_POLICY: ${LLM_MODEL_IDENTITY_POLICY:-warn}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-}
+      GRAPHITI_LLM_API_KEY: ${GRAPHITI_LLM_API_KEY:-}
+      GRAPHITI_LLM_BASE_URL: ${GRAPHITI_LLM_BASE_URL:-}
+      GRAPHITI_LLM_MODEL: ${GRAPHITI_LLM_MODEL:-}
+      GRAPHITI_EMBEDDING_API_KEY: ${GRAPHITI_EMBEDDING_API_KEY:-}
+      GRAPHITI_EMBEDDING_BASE_URL: ${GRAPHITI_EMBEDDING_BASE_URL:-}
+      GRAPHITI_EMBEDDING_MODEL: ${GRAPHITI_EMBEDDING_MODEL:-}
+      GRAPHITI_EMBEDDING_DIMENSIONS: ${GRAPHITI_EMBEDDING_DIMENSIONS:-}
+      # Optional overrides:
+      # SESSION_TTL_HOURS: "24"
+      # ALLOWED_ORIGINS: https://your-domain.example
+      # LOGIN_MAX_ATTEMPTS: "5"
+      # LOGIN_LOCKOUT_SECONDS: "900"
+
+volumes:
+  novelbuilder-heavy-pg:
+  novelbuilder-heavy-redis:
+  novelbuilder-heavy-qdrant:
+  novelbuilder-heavy-neo4j:
+  novelbuilder-heavy-uploads:
+  novelbuilder-huggingface:
+    name: ${NOVELBUILDER_HF_CACHE_VOLUME:-novelbuilder-huggingface-cache}

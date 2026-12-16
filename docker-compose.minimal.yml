@@ -1,0 +1,29 @@
+services:
+  novelbuilder:
+    image: novelbuilder:minimal
+    build:
+      context: .
+      dockerfile: Dockerfile.minimal
+    container_name: nb-minimal
+    ports:
+      - "${NOVELBUILDER_PORT:-8080}:8080"
+    environment:
+      APP_PROFILE: minimal
+      DB_DRIVER: sqlite
+      SQLITE_PATH: /data/novelbuilder.db
+      REDIS_ENABLED: "false"
+      REDIS_URL: ""
+      NEO4J_URI: ""
+      QDRANT_URL: ""
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      LLM_MODEL_IDENTITY_POLICY: ${LLM_MODEL_IDENTITY_POLICY:-warn}
+    volumes:
+      - novelbuilder-minimal-data:/data
+      - novelbuilder-minimal-uploads:/data/uploads
+    restart: unless-stopped
+
+volumes:
+  novelbuilder-minimal-data:
+  novelbuilder-minimal-uploads:

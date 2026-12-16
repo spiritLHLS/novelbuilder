@@ -1,0 +1,79 @@
+# Go
+backend/server
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Node
+node_modules/
+frontend/playwright-report/
+frontend/test-results/
+frontend/test-results-runtime/
+frontend/test-results-live/
+frontend/test-results-privacy/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+
+# Env
+.env
+.env.local
+.env.*
+*.env
+!.env.example
+
+# Logs
+*.log
+
+# Local data and generated artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.csv
+result.json
+screenshots/
+.cache/
+data/
+uploads/
+.novelbuilder-e2e/
+.novelbuilder-e2e-*/
+python-sidecar/.venv-codex
+.codex/*
+.codex-*/
+
+# Local workspace and exported content
+.codex/
+*.sqlite*
+*.db-*
+*.sql
+*.bak
+*.dump
+*.pem
+*.key
+*.p12
+*.pfx
+*.epub
+*.jsonl
+world_bible_*.json
+ref_*.json
+novel_*.json
+*.local.md
+backups/
+exports/
+test-results*/
+
+# Local builds
+/novelbuilder
+/novelbuilder.exe
