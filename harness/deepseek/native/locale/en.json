@@ -21,5 +21,10 @@
   "fullPlatform": "Complete writing platform",
   "invalidAddress": "Enter an HTTPS origin without paths or credentials",
   "reloadWarning": "Reopening the platform will discard unsaved page changes. Continue?",
-  "enterAddress": "Enter your platform address and click Open"
+  "enterAddress": "Enter your platform address and click Open",
+  "pluginUpdateAvailable": "A newer NovelBuilder DSH plugin is available",
+  "pluginUpdateVersions": "This DSH plugin is v{current}. The signed-in platform provides v{latest}.",
+  "pluginUpdateInstructions": "Open the NovelBuilder platform, choose System → DeepSeek Harness, copy the updated install command, then install the new package in DSH Plugin Manager.",
+  "pluginUpdateCheckFailed": "The NovelBuilder DSH plugin version could not be checked.",
+  "checkPluginUpdateAgain": "Check again"
 }

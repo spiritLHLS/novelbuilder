@@ -21,5 +21,10 @@
   "fullPlatform": "完整创作平台",
   "invalidAddress": "请输入不含路径或凭据的 HTTPS 平台地址",
   "reloadWarning": "重新打开平台会丢弃当前页面未保存的修改，是否继续？",
-  "enterAddress": "填写自己的平台地址，然后点击“打开”"
+  "enterAddress": "填写自己的平台地址，然后点击“打开”",
+  "pluginUpdateAvailable": "NovelBuilder DSH 插件有新版本",
+  "pluginUpdateVersions": "本机 DSH 插件为 v{current}，当前登录的平台提供 v{latest}。",
+  "pluginUpdateInstructions": "请打开 NovelBuilder 平台，进入“系统 → DeepSeek Harness”复制新版安装命令，再到 DSH 插件管理器安装新包。",
+  "pluginUpdateCheckFailed": "暂时无法检查 NovelBuilder DSH 插件版本。",
+  "checkPluginUpdateAgain": "重新检查"
 }

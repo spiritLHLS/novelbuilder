@@ -8,9 +8,12 @@ import { createHash } from 'node:crypto'
 const root = dirname(fileURLToPath(import.meta.url))
 const native = join(root, 'native')
 const locales = Object.fromEntries(await Promise.all(['en', 'zh'].map(async language => [language, JSON.parse(await readFile(join(native, 'locale', language + '.json'), 'utf8'))])))
+const packageManifest = JSON.parse(await readFile(join(native, 'package.json'), 'utf8'))
 const clientPath = join(native, 'client.js')
 const source = await readFile(clientPath, 'utf8')
-await writeFile(clientPath, source.replace(/const dictionaries = \/\* LOCALES \*\/ [^\n]*/, 'const dictionaries = /* LOCALES */ ' + JSON.stringify(locales)))
+await writeFile(clientPath, source
+  .replace(/const pluginVersion = \/\* PLUGIN_VERSION \*\/ '[^']+'/, `const pluginVersion = /* PLUGIN_VERSION */ '${packageManifest.version}'`)
+  .replace(/const dictionaries = \/\* LOCALES \*\/ [^\n]*/, 'const dictionaries = /* LOCALES */ ' + JSON.stringify(locales)))
 const temp = await mkdtemp(join(tmpdir(), 'novelbuilder-dsh-pack-'))
 try {
   const [result] = JSON.parse(execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temp], { cwd: native, encoding: 'utf8' }))

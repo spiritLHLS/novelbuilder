@@ -2,7 +2,30 @@ window.__ModuleLoader__.load({
   id: 'dsh-plugin-novelbuilder',
   factory(require) {
     const React = require('react'), h = React.createElement
-    const dictionaries = /* LOCALES */ {"en":{"meta":{"title":"Writing workspace","description":"Use the full platform inside Harness and serve remote model calls with your local models."},"panel":"Writing workspace","address":"Platform","load":"Open","localModel":"Local model","noModels":"No available models","reasoning":"Reasoning","default":"Default","connect":"Enable local model","disconnect":"Disconnect local model","serverModel":"Use server models","busy":"Working…","loginHint":"Sign in to the platform below","connected":"Local model connected","generating":"Generating","offline":"Local model disconnected","fullPlatform":"Complete writing platform","invalidAddress":"Enter an HTTPS origin without paths or credentials","reloadWarning":"Reopening the platform will discard unsaved page changes. Continue?","enterAddress":"Enter your platform address and click Open"},"zh":{"meta":{"title":"创作工作区","description":"在 Harness 内使用完整平台，并让服务器调用本机已配置的模型。"},"panel":"创作工作区","address":"平台","load":"打开","localModel":"本机模型","noModels":"没有可用模型","reasoning":"思考强度","default":"默认","connect":"启用本机模型","disconnect":"断开本机模型","serverModel":"恢复服务器模型","busy":"处理中…","loginHint":"请在下方平台登录","connected":"本机模型已连接","generating":"正在生成","offline":"本机模型未连接","fullPlatform":"完整创作平台","invalidAddress":"请输入不含路径或凭据的 HTTPS 平台地址","reloadWarning":"重新打开平台会丢弃当前页面未保存的修改，是否继续？","enterAddress":"填写自己的平台地址，然后点击“打开”"}}
+    const pluginVersion = /* PLUGIN_VERSION */ '2.1.6'
+    const compareVersions = (left, right) => {
+      const parse = value => {
+        const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/.exec(value)
+        return match && { core: match.slice(1, 4).map(Number), pre: match[4]?.split('.') }
+      }
+      const a = parse(left), b = parse(right)
+      if (!a || !b) return null
+      for (let index = 0; index < 3; index++) if (a.core[index] !== b.core[index]) return a.core[index] > b.core[index] ? 1 : -1
+      if (!a.pre && !b.pre) return 0
+      if (!a.pre) return 1
+      if (!b.pre) return -1
+      for (let index = 0; index < Math.max(a.pre.length, b.pre.length); index++) {
+        if (a.pre[index] === undefined) return -1
+        if (b.pre[index] === undefined) return 1
+        if (a.pre[index] === b.pre[index]) continue
+        const an = /^(0|[1-9]\d*)$/.test(a.pre[index]), bn = /^(0|[1-9]\d*)$/.test(b.pre[index])
+        if (an && bn) return Number(a.pre[index]) > Number(b.pre[index]) ? 1 : -1
+        if (an !== bn) return an ? -1 : 1
+        return a.pre[index] > b.pre[index] ? 1 : -1
+      }
+      return 0
+    }
+    const dictionaries = /* LOCALES */ {"en":{"meta":{"title":"Writing workspace","description":"Use the full platform inside Harness and serve remote model calls with your local models."},"panel":"Writing workspace","address":"Platform","load":"Open","localModel":"Local model","noModels":"No available models","reasoning":"Reasoning","default":"Default","connect":"Enable local model","disconnect":"Disconnect local model","serverModel":"Use server models","busy":"Working…","loginHint":"Sign in to the platform below","connected":"Local model connected","generating":"Generating","offline":"Local model disconnected","fullPlatform":"Complete writing platform","invalidAddress":"Enter an HTTPS origin without paths or credentials","reloadWarning":"Reopening the platform will discard unsaved page changes. Continue?","enterAddress":"Enter your platform address and click Open","pluginUpdateAvailable":"A newer NovelBuilder DSH plugin is available","pluginUpdateVersions":"This DSH plugin is v{current}. The signed-in platform provides v{latest}.","pluginUpdateInstructions":"Open the NovelBuilder platform, choose System → DeepSeek Harness, copy the updated install command, then install the new package in DSH Plugin Manager.","pluginUpdateCheckFailed":"The NovelBuilder DSH plugin version could not be checked.","checkPluginUpdateAgain":"Check again"},"zh":{"meta":{"title":"创作工作区","description":"在 Harness 内使用完整平台，并让服务器调用本机已配置的模型。"},"panel":"创作工作区","address":"平台","load":"打开","localModel":"本机模型","noModels":"没有可用模型","reasoning":"思考强度","default":"默认","connect":"启用本机模型","disconnect":"断开本机模型","serverModel":"恢复服务器模型","busy":"处理中…","loginHint":"请在下方平台登录","connected":"本机模型已连接","generating":"正在生成","offline":"本机模型未连接","fullPlatform":"完整创作平台","invalidAddress":"请输入不含路径或凭据的 HTTPS 平台地址","reloadWarning":"重新打开平台会丢弃当前页面未保存的修改，是否继续？","enterAddress":"填写自己的平台地址，然后点击“打开”","pluginUpdateAvailable":"NovelBuilder DSH 插件有新版本","pluginUpdateVersions":"本机 DSH 插件为 v{current}，当前登录的平台提供 v{latest}。","pluginUpdateInstructions":"请打开 NovelBuilder 平台，进入“系统 → DeepSeek Harness”复制新版安装命令，再到 DSH 插件管理器安装新包。","pluginUpdateCheckFailed":"暂时无法检查 NovelBuilder DSH 插件版本。","checkPluginUpdateAgain":"重新检查"}}
     const preferenceKey = 'novelbuilder.workspace.v1'
     const saved = { baseUrl: '', provider: '', model: '', reasoningEffort: '', locations: {} }
     function normalizeOrigin(value) {
@@ -38,7 +61,7 @@ window.__ModuleLoader__.load({
       if (!started && !rect) return null
       return h('div', { 'data-novelbuilder-keeper': true, hidden: !rect, style: { position: 'fixed', ...(rect || {}), display: rect ? 'block' : 'none', zIndex: 0, pointerEvents: rect ? 'auto' : 'none' } }, h(Panel, { t, visible: Boolean(rect) }))
     }
-    const css = `.nb-dsh{height:100%;min-height:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);box-sizing:border-box}.nb-dsh *{box-sizing:border-box}.nb-dsh-bar{padding:10px 16px 10px max(16px,var(--dsh-frame-leading-clearance,16px));border-bottom:1px solid var(--dsw-alias-border-l2);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}.nb-dsh-bar label{display:flex;gap:6px;align-items:center}.nb-dsh-bar input,.nb-dsh-bar select,.nb-dsh-bar button{font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:6px;padding:6px 8px;max-width:260px}.nb-dsh-bar button{cursor:pointer}.nb-dsh-bar button:hover{background:var(--dsw-alias-interactive-bg-hover)}.nb-dsh-bar :disabled{color:var(--dsw-alias-label-tertiary);cursor:default}.nb-dsh :focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}.nb-dsh-state{color:var(--dsw-alias-label-secondary)}.nb-dsh-error{color:var(--dsw-alias-state-error-primary);padding:6px 16px;font-size:12px;margin:0}.nb-dsh-frame{flex:1;min-height:0;border:0;width:100%;background:var(--dsw-alias-bg-base)}`
+    const css = `.nb-dsh{height:100%;min-height:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);box-sizing:border-box}.nb-dsh *{box-sizing:border-box}.nb-dsh-bar{padding:10px 16px 10px max(16px,var(--dsh-frame-leading-clearance,16px));border-bottom:1px solid var(--dsw-alias-border-l2);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}.nb-dsh-bar label{display:flex;gap:6px;align-items:center}.nb-dsh-bar input,.nb-dsh-bar select,.nb-dsh-bar button{font:inherit;color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);border-radius:6px;padding:6px 8px;max-width:260px}.nb-dsh-bar button{cursor:pointer}.nb-dsh-bar button:hover{background:var(--dsw-alias-interactive-bg-hover)}.nb-dsh-bar :disabled{color:var(--dsw-alias-label-tertiary);cursor:default}.nb-dsh :focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}.nb-dsh-state{color:var(--dsw-alias-label-secondary)}.nb-dsh-error{color:var(--dsw-alias-state-error-primary);padding:6px 16px;font-size:12px;margin:0}.nb-dsh-update{margin:10px 16px;padding:12px 14px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);font-size:12px}.nb-dsh-update p{margin:5px 0 0;color:var(--dsw-alias-label-secondary)}.nb-dsh-update button{margin-top:8px;font:inherit;color:inherit;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:6px;padding:5px 8px;cursor:pointer}.nb-dsh-frame{flex:1;min-height:0;border:0;width:100%;background:var(--dsw-alias-bg-base)}`
     async function bridge(input, signal) {
       const response = await fetch('/api/novelbuilder.bridge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal })
       const result = await response.json()
@@ -55,6 +78,7 @@ window.__ModuleLoader__.load({
       const [selection, setSelection] = React.useState({ provider: saved.provider, model: saved.model })
       const [info, setInfo] = React.useState(null), [effort, setEffort] = React.useState('')
       const [status, setStatus] = React.useState(null), [busy, setBusy] = React.useState(false), [error, setError] = React.useState(''), [networkError, setNetworkError] = React.useState('')
+      const [pluginUpdate, setPluginUpdate] = React.useState(null), [pluginUpdateRetry, setPluginUpdateRetry] = React.useState(0)
       const frame = React.useRef(null), loadedChannel = React.useRef(null), lifetime = React.useRef(null), operation = React.useRef(false), acknowledged = React.useRef(false)
       const online = Boolean(status?.bridge?.online), signedIn = Boolean(status?.connected && status.baseUrl === origin)
       const hello = () => frame.current?.contentWindow?.postMessage({ type: 'novelbuilder.hello', channel, protocol: 2, drafts: 1 }, origin)
@@ -172,6 +196,18 @@ window.__ModuleLoader__.load({
         return () => controller.abort()
       }, [visible])
       React.useEffect(() => {
+        if (!visible || !signedIn) { setPluginUpdate(null); return }
+        const controller = new AbortController()
+        setPluginUpdate(null)
+        bridge({ action: 'pluginVersion' }, controller.signal).then(value => {
+          if (controller.signal.aborted) return
+          const comparison = typeof value?.version === 'string' ? compareVersions(value.version, pluginVersion) : null
+          if (comparison === null) throw new Error('Invalid platform plugin version')
+          setPluginUpdate(comparison > 0 ? { latest: value.version } : { latest: '' })
+        }).catch(() => { if (!controller.signal.aborted) setPluginUpdate({ error: true }) })
+        return () => controller.abort()
+      }, [visible, signedIn, origin, pluginUpdateRetry])
+      React.useEffect(() => {
         if (!selection.model) return
         const controller = new AbortController(); setInfo(null)
         bridge({ action: 'modelInfo', ...selection, reasoningEffort: saved.reasoningEffort }, controller.signal).then(value => {
@@ -216,6 +252,8 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', disabled: busy || !signedIn, onClick: () => run({ action: 'disconnectModel', disable: true }) }, t('serverModel')),
           h('span', { className: 'nb-dsh-state', role: 'status' }, busy ? t('busy') : !origin ? t('enterAddress') : !signedIn ? t('loginHint') : online ? t('connected') + (status.bridge.active ? ' · ' + t('generating') : '') : t('offline'))),
         (error || networkError || status?.bridge?.error) && h('p', { className: 'nb-dsh-error', role: 'alert' }, error || networkError || status.bridge.error),
+        pluginUpdate?.latest && h('section', { className: 'nb-dsh-update', role: 'status', 'data-plugin-update': true }, h('strong', null, t('pluginUpdateAvailable')), h('p', null, t('pluginUpdateVersions').replace('{current}', pluginVersion).replace('{latest}', pluginUpdate.latest)), h('p', null, t('pluginUpdateInstructions'))),
+        pluginUpdate?.error && h('section', { className: 'nb-dsh-update', role: 'status', 'data-plugin-update-error': true }, h('p', null, t('pluginUpdateCheckFailed')), h('button', { type: 'button', onClick: () => setPluginUpdateRetry(value => value + 1) }, t('checkPluginUpdateAgain'))),
         origin && h('iframe', { key: channel, ref: frame, className: 'nb-dsh-frame', title: t('fullPlatform'), onLoad: () => { loadedChannel.current = channel; acknowledged.current = false; hello() }, src: origin + '/dsh/?channel=' + encodeURIComponent(channel) + '#' + framePath, sandbox: 'allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups', referrerPolicy: 'no-referrer' }))
     }
     return { inject: ['slots', 'locale', 'layout'], apply(ctx) {

@@ -22,7 +22,7 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-var version = "1.1.0"
+var version = "1.1.1"
 
 func attachTaskSession(ctx context.Context, cfg map[string]interface{}, sessionID string) (context.Context, map[string]interface{}) {
 	// Task settings live in the Go request context. Copy their non-secret

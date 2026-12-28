@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -131,6 +132,7 @@ var bundledHarnessFiles = map[string]struct{}{
 	"README.md":      {},
 	"native.tgz":     {},
 	"native.sha256":  {},
+	"native.version": {},
 }
 
 func registerHarnessRoutes(r *gin.Engine, authMiddleware gin.HandlerFunc) {
@@ -146,6 +148,22 @@ func registerHarnessRoutes(r *gin.Engine, authMiddleware gin.HandlerFunc) {
 			return
 		}
 		c.Header("Cache-Control", "private, no-store")
+		if name == "native.version" {
+			manifest, err := os.ReadFile(filepath.Join("harness", "deepseek", "native", "package.json"))
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "plugin version unavailable"})
+				return
+			}
+			var metadata struct {
+				Version string `json:"version"`
+			}
+			if err := json.Unmarshal(manifest, &metadata); err != nil || metadata.Version == "" {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "plugin version unavailable"})
+				return
+			}
+			c.JSON(http.StatusOK, metadata)
+			return
+		}
 		c.File(filepath.Join("harness", "deepseek", name))
 	})
 }

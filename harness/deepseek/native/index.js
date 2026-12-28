@@ -22,6 +22,7 @@ export function apply(ctx) {
         const input = JSON.parse(text)
         let result
         if (input.action === 'status') result = { ...platform.status(), bridge: models.status() }
+        else if (input.action === 'pluginVersion') result = await platform.pluginVersion(request.signal)
         else if (input.action === 'models') result = await modelCatalog(ctx.llm)
         else if (input.action === 'modelInfo') result = await modelSelection(ctx.llm, input, request.signal)
         else if (input.action === 'connectModel') result = await models.start(input, request.signal)

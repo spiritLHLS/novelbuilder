@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-novelbuilder",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "description": "Use the complete platform inside DeepSeek Harness and bridge remote generation to local DSH models.",
   "private": true,
   "type": "module",

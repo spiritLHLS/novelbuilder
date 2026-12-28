@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$pluginVersion = '2.1.5'
+$pluginVersion = '2.1.6'
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $server = [Environment]::GetEnvironmentVariable('NOVELBUILDER_DSH_URL')

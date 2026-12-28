@@ -160,6 +160,17 @@ export class PlatformService {
     if (result.status === 401) this.invalidate()
     return result
   }
+  async pluginVersion(signal) {
+    if (this.closing) throw new PlatformError('Plugin is unloaded', 409)
+    const session = this.session
+    if (!session) throw new PlatformError('Sign in from the writing workspace panel first', 401)
+    const epoch = this.epoch
+    const result = await this.exchange(session.baseUrl, '/harness/deepseek/native.version', 'GET', undefined, session.token, signal, 10000)
+    if (epoch !== this.epoch) throw new PlatformError('Session changed; refresh before continuing', 409)
+    if (result.status === 401) this.invalidate()
+    if (result.status !== 200 || typeof result.data?.version !== 'string') throw new PlatformError('Unable to read the platform plugin version', result.status || 502)
+    return { version: result.data.version }
+  }
   async dispose() {
     this.closing = true
     await this.logout()
